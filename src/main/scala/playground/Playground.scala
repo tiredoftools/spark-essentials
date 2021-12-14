@@ -1,5 +1,6 @@
 package playground
 
+import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.{Row, SparkSession}
 import org.apache.spark.sql.types._
 
@@ -26,6 +27,7 @@ object Playground extends App {
 
   /**
     * A Spark schema structure that describes a small cars DataFrame.
+    *  The list/Array (of Structfield) that defines the columns and the types within those columns is called the schema.
     */
   val carsSchema = StructType(Array(
     StructField("Name", StringType),
@@ -41,8 +43,9 @@ object Playground extends App {
 
   /**
     * A "manual" sequence of rows describing cars, fetched from cars.json in the data folder.
+    What is a Row and what is a sequence of a Row, is sequence of Rows a Dataframe ?
     */
-  val cars = Seq(
+  val cars: Seq[Row] = Seq(
     Row("chevrolet chevelle malibu",18.0,8L,307.0,130L,3504L,12.0,"1970-01-01","USA"),
     Row("buick skylark 320",15.0,8L,350.0,165L,3693L,11.5,"1970-01-01","USA"),
     Row("plymouth satellite",18.0,8L,318.0,150L,3436L,11.0,"1970-01-01","USA"),
@@ -55,10 +58,30 @@ object Playground extends App {
     Row("amc ambassador dpl",15.0,8L,390.0,190L,3850L,8.5,"1970-01-01","USA")
   )
 
+  val carrows1: Seq[Row] = Seq(
+    Row("chevrolet chevelle malibu",18.0,8L,307.0,130L,3504L,12.0,"1970-01-01","US"),
+    Row("buick skylark 320",15.0,8L,350.0,165L,3693L,11.5,"1970-01-01","USA")
+  )
+
+  import spark.implicits._
+
+  val rddcar: RDD[Row] = sc.parallelize(carrows1)
+  val usardd: RDD[Row] = rddcar.filter(car => car.getString(8).startsWith("U") )
+  //val usadf = usardd.toDF()
+  usardd.foreach(println)
+  println("printing entire rdd contents: each record here is type of Row")
+  rddcar.take(10).foreach(println)
+
+
+  val carname: RDD[String] = rddcar.map(row => row.getString(0))
+
   /**
     * The two lines below create an RDD of rows (think of an RDD like a parallel collection).
     * Then from the RDD we create a DataFrame, which has a number of useful querying methods.
     */
+
+
+
   val carsRows = sc.parallelize(cars)
   val carsDF = spark.createDataFrame(carsRows, carsSchema)
 
